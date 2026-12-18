@@ -1,0 +1,11 @@
+{
+  "name": "support-backend",
+  "type": "http",
+  "url": "REPLACE_HTTPS_MCP_URL/mcp",
+  "api_key_ref": "REPLACE_INTEGRATION_SECRET_NAME",
+  "allowed_tools": [
+    "search_knowledge_base",
+    "create_support_ticket",
+    "get_ticket_status"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "enabledModels": [
+    "moonshotai/Kimi-K2.6",
+    "zai-org/GLM-5.2",
+    "MiniMaxAI/MiniMax-M3-MXFP8"
+  ]
+}

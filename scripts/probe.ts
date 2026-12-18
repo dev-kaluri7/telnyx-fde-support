@@ -1,0 +1,29 @@
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { correlationId } from '../src/observability.js';
+
+const id = correlationId();
+const deadline = setTimeout(() => {
+  console.error(JSON.stringify({ probe: 'local-assistant', correlationId: id, outcome: 'TIMEOUT' }));
+  process.exit(1);
+}, 45_000);
+const client = new Client({ name: 'local-health-probe', version: '1.0.0' });
+try {
+  const url = new URL(process.env.SUPPORT_PROBE_URL ?? 'http://127.0.0.1:3000/mcp');
+  if (url.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || url.username || url.password || url.pathname !== '/mcp' || url.search || url.hash) throw new Error('Local URL required.');
+  const token = process.env.MCP_SERVICE_TOKEN;
+  if (!token) throw new Error('Missing service credential.');
+  const health = await fetch(new URL('/health', url), { redirect: 'error', signal: AbortSignal.timeout(5_000) });
+  await health.body?.cancel();
+  if (!health.ok) throw new Error('Health check failed.');
+  await client.connect(new StreamableHTTPClientTransport(url, {
+    requestInit: { headers: { Authorization: `Bearer ${token}`, 'x-correlation-id': id }, redirect: 'error', signal: AbortSignal.timeout(30_000) }
+  }));
+  const tools = await client.listTools();
+  if (tools.tools.length !== 3) throw new Error('Tool discovery failed.');
+  const result = await client.callTool({ name: 'search_knowledge_base', arguments: { query: 'audio', limit: 1 } });
+  if (result.isError || !(result.structuredContent as { articles?: unknown[] })?.articles?.length) throw new Error('Search probe failed.');
+  console.log(JSON.stringify({ probe: 'local-assistant', correlationId: id, outcome: 'success' }));
+} catch {
+  console.error(JSON.stringify({ probe: 'local-assistant', correlationId: id, outcome: 'FAILED' }));
+  process.exitCode = 1;
+} finally { await client.close(); clearTimeout(deadline); }

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["./opencode-runtime/node_modules/@telnyx/opencode/dist/index.js"],
+  "model": "telnyx/moonshotai/Kimi-K2.6",
+  "enabled_providers": ["telnyx"],
+  "share": "disabled",
+  "autoupdate": false,
+  "permission": {
+    "*": "deny",
+    "read": {
+      "*": "deny",
+      "*observability.ts": "allow",
+      "*observability.test.ts": "allow",
+      "*AGENTS.md": "allow"
+    },
+    "edit": {
+      "*": "deny",
+      "*observability.test.ts": "allow"
+    }
+  }
+}

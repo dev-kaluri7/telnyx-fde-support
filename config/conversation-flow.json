@@ -1,0 +1,115 @@
+{
+  "start_node_id": "n_greeting",
+  "nodes": [
+    {
+      "type": "speak",
+      "id": "n_greeting",
+      "name": "Greeting",
+      "message": "Thanks for calling support. How can I help you today?"
+    },
+    {
+      "type": "prompt",
+      "id": "n_intake",
+      "name": "Identify intent",
+      "instructions": "Determine whether the caller needs a general question answered, wants to create a support ticket, wants to check an existing ticket, or wants to speak with a human. Ask a clarifying question if the intent is unclear.",
+      "instructions_mode": "append"
+    },
+    {
+      "type": "prompt",
+      "id": "n_faq",
+      "name": "Answer FAQ",
+      "instructions": "Call the search_knowledge_base tool with the caller's question. Answer only from the returned articles; if no article is relevant, say so and offer to create a support ticket or speak with a human.",
+      "instructions_mode": "append"
+    },
+    {
+      "type": "prompt",
+      "id": "n_ticket_intake",
+      "name": "Ticket intake",
+      "instructions": "Collect a short subject and a description of the issue. Summarize the proposed ticket and obtain explicit confirmation before submitting. Choose a stable idempotencyKey for this single confirmed submission.",
+      "instructions_mode": "append"
+    },
+    {
+      "type": "prompt",
+      "id": "n_create_ticket",
+      "name": "Create ticket",
+      "instructions": "Call create_support_ticket exactly once for the confirmed submission, reusing the same idempotencyKey if a retry of the same operation is needed. Read the returned ticket ID to the caller. If the tool returns an error, say the ticket could not be created and offer a transfer; never claim success without a successful tool result.",
+      "instructions_mode": "append"
+    },
+    {
+      "type": "prompt",
+      "id": "n_lookup",
+      "name": "Ticket lookup",
+      "instructions": "Collect the ticket UUID and call get_ticket_status. Report the returned status verbatim. If the tool returns NOT_FOUND, say no ticket was found and offer to create one; never guess a status.",
+      "instructions_mode": "append"
+    },
+    {
+      "type": "prompt",
+      "id": "n_escalate",
+      "name": "Human escalation",
+      "instructions": "Confirm the caller wants to be transferred, summarize the issue for handoff, then invoke the built-in Transfer tool to an approved destination. If transfer is unavailable, apologize and offer to create a ticket instead.",
+      "instructions_mode": "append"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_greeting_to_intake",
+      "start_node_id": "n_greeting",
+      "target": { "type": "node", "node_id": "n_intake" },
+      "condition": { "type": "default" }
+    },
+    {
+      "id": "e_intake_to_faq",
+      "start_node_id": "n_intake",
+      "target": { "type": "node", "node_id": "n_faq" },
+      "condition": { "type": "llm", "prompt": "The caller has a general question that might be answered by the knowledge base." }
+    },
+    {
+      "id": "e_intake_to_ticket",
+      "start_node_id": "n_intake",
+      "target": { "type": "node", "node_id": "n_ticket_intake" },
+      "condition": { "type": "llm", "prompt": "The caller wants to report a new problem or create a support ticket." }
+    },
+    {
+      "id": "e_intake_to_lookup",
+      "start_node_id": "n_intake",
+      "target": { "type": "node", "node_id": "n_lookup" },
+      "condition": { "type": "llm", "prompt": "The caller wants to check the status of an existing ticket." }
+    },
+    {
+      "id": "e_intake_to_escalate",
+      "start_node_id": "n_intake",
+      "target": { "type": "node", "node_id": "n_escalate" },
+      "condition": { "type": "llm", "prompt": "The caller asks to speak with a human agent or representative." }
+    },
+    {
+      "id": "e_faq_to_ticket",
+      "start_node_id": "n_faq",
+      "target": { "type": "node", "node_id": "n_ticket_intake" },
+      "condition": { "type": "llm", "prompt": "The knowledge base did not resolve the issue and the caller wants to create a ticket." }
+    },
+    {
+      "id": "e_faq_to_escalate",
+      "start_node_id": "n_faq",
+      "target": { "type": "node", "node_id": "n_escalate" },
+      "condition": { "type": "llm", "prompt": "The caller asks to speak with a human agent." }
+    },
+    {
+      "id": "e_intake_to_create",
+      "start_node_id": "n_ticket_intake",
+      "target": { "type": "node", "node_id": "n_create_ticket" },
+      "condition": { "type": "llm", "prompt": "The caller has confirmed the summarized ticket details." }
+    },
+    {
+      "id": "e_intake_to_escalate2",
+      "start_node_id": "n_ticket_intake",
+      "target": { "type": "node", "node_id": "n_escalate" },
+      "condition": { "type": "llm", "prompt": "The caller asks to speak with a human instead of creating a ticket." }
+    },
+    {
+      "id": "e_lookup_to_escalate",
+      "start_node_id": "n_lookup",
+      "target": { "type": "node", "node_id": "n_escalate" },
+      "condition": { "type": "llm", "prompt": "The caller asks to speak with a human agent." }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "telnyx-support-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "start": "npm run build && node dist/src/local.js",
+    "smoke": "npm run build && node dist/scripts/smoke.js",
+    "probe": "node dist/scripts/probe.js",
+    "smoke:actors": "npm run build && node dist/scripts/actor-smoke.js",
+    "smoke:transactions": "npm run build && node dist/scripts/actor-smoke.js --transactions"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@telnyx/edge-runtime": "0.16.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "@types/node": "22.19.0",
+    "typescript": "5.9.3"
+  }
+}

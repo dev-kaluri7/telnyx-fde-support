@@ -1,0 +1,318 @@
+{
+  "checkedAt": "2026-12-17T23:49:32.812Z",
+  "accountDiagnosticRecheck": {
+    "checkedAt": "2026-12-18",
+    "keySource": ".env TELNYX_API_KEY; value not displayed or persisted",
+    "results": [
+      {"path": "/v2/messaging_profiles?page[size]=1", "httpStatus": 200, "requestId": "21883347-2f94-4527-b938-5e7b65c8aba4"},
+      {"path": "/v2/compute/funcs?page[number]=1&page[size]=1", "httpStatus": 403, "requestId": "5ac7eba8-365b-4e35-b98e-d93d10fc9a0a", "errorTitle": "Feature not permitted"},
+      {"path": "/v2/ai/assistants", "httpStatus": 403, "requestId": "855d1a90-638f-4d8e-9973-b243884c1012", "errorTitle": "Feature not permitted"},
+      {"path": "/v2/ai/mcp_servers", "httpStatus": 403, "requestId": "f849d6ef-dd35-475f-8385-eb9a7f90f7de", "errorTitle": "Feature not permitted"},
+      {"path": "/v2/ai/chat/completions (minimal probe, moonshotai/Kimi-K2.6)", "httpStatus": 403, "errorDetail": "This feature is not permitted at this account level. Refer to https://telnyx.com/upgrade.", "hasChoices": false}
+    ],
+    "comparison": "unchanged from 2026-12-17 diagnostics; key authenticates but Inference chat completions, Edge Compute, and AI Assistants remain account-level restricted",
+    "newlyTested": ["messaging_profiles", "compute/funcs", "ai/assistants", "ai/mcp_servers", "ai/chat/completions"]
+  },
+  "credentialSource": ".env -> child TELNYX_API_KEY only; no persisted credential copy",
+  "cliVersion": "1.19.6",
+  "plugin": "@telnyx/opencode",
+  "pluginVersion": "0.1.6",
+  "selectedModel": "telnyx/moonshotai/Kimi-K2.6",
+  "variant": "no-thinking",
+  "modelCatalogHttpStatus": 200,
+  "authentication": "accepted for model catalog",
+  "requirementStatus": "blocked_http_403",
+  "verification": {
+    "launcherSyntax": "passed",
+    "projectTestsPassed": 37,
+    "projectTestsFailed": 0,
+    "typecheck": "passed",
+    "localhostHttpSmoke": "passed",
+    "projectNpmAuditVulnerabilities": 0,
+    "windowsToolingNpmAuditVulnerabilities": 0,
+    "modelGeneratedCodeAdded": false,
+    "actorDockerSuiteRerunForThisSetupOnlyTask": false
+  },
+  "directInferenceDiagnostic": {
+    "testedDate": "2026-12-17",
+    "method": "POST",
+    "endpoint": "/v2/ai/openai/chat/completions",
+    "model": "moonshotai/Kimi-K2.6",
+    "httpStatus": 403,
+    "errorTitle": "Feature not permitted",
+    "errorDetail": "This feature is not permitted at this account level.",
+    "hasCompletion": false,
+    "countsAsOpenCodeCodingEvidence": false
+  },
+  "nativeEnvironment": {
+    "globalCliVersion": "2.6.1",
+    "globalShimOnSessionPath": false,
+    "globalPluginListResult": "ECONNREFUSED; background service unavailable",
+    "isolatedCliVersion": "1.19.6",
+    "pureControlWithoutPluginsOrTelnyxCredentialExitCode": 0,
+    "codingCrashWindowsStatus": "0xC0000005",
+    "exactNativeCrashRootCauseEstablished": false
+  },
+  "hostedModels": [
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "task": "text-generation"
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "task": "text-generation"
+    },
+    {
+      "id": "google/gemma-4-26B-A4B-it",
+      "task": "text-to-text"
+    },
+    {
+      "id": "google/gemma-4-31B-it",
+      "task": "text-generation"
+    },
+    {
+      "id": "meta-llama/Llama-3.3-70B-Instruct",
+      "task": "text-generation"
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-M3-MXFP8",
+      "task": "text-generation"
+    },
+    {
+      "id": "moonshotai/Kimi-K2.6",
+      "task": "text-generation"
+    },
+    {
+      "id": "moonshotai/Kimi-K3",
+      "task": "text-generation"
+    },
+    {
+      "id": "moonshotai/Kimi-K3.1-Pro",
+      "task": "text-generation"
+    },
+    {
+      "id": "nvidia/NVIDIA-NemotronLabs-VoiceChat-11B",
+      "task": "speech-to-speech"
+    },
+    {
+      "id": "openai/gpt-oss-120b",
+      "task": "text-generation"
+    },
+    {
+      "id": "poolside/Laguna-S-2.1",
+      "task": "text-generation"
+    },
+    {
+      "id": "Qwen/Qwen3.8-27B",
+      "task": "text-generation"
+    },
+    {
+      "id": "zai-org/GLM-5.2",
+      "task": "text-generation"
+    },
+    {
+      "id": "zai-org/GLM-5.3",
+      "task": "text-generation"
+    },
+    {
+      "id": "zai-org/GLM-5.3-Flash",
+      "task": "text-generation"
+    }
+  ],
+  "pluginRegisteredModels": [
+    "telnyx/MiniMaxAI/MiniMax-M3-MXFP8",
+    "telnyx/moonshotai/Kimi-K2.6",
+    "telnyx/zai-org/GLM-5.2"
+  ],
+  "modelListExecution": {
+    "executionEnvironment": "windows-x64-baseline",
+    "exitCode": 0,
+    "signal": null,
+    "spawnFailed": false,
+    "timedOut": false,
+    "durationMs": 190656,
+    "eventCounts": {},
+    "tools": [],
+    "nativeCrashDetected": false,
+    "configurationError": false,
+    "providerError": false,
+    "inferenceError": false,
+    "registeredModels": [
+      "telnyx/MiniMaxAI/MiniMax-M3-MXFP8",
+      "telnyx/moonshotai/Kimi-K2.6",
+      "telnyx/zai-org/GLM-5.2"
+    ],
+    "modelRegistrationVerified": true
+  },
+  "modelListExecutions": [
+    {
+      "exitCode": 3221225477,
+      "signal": null,
+      "spawnFailed": false,
+      "timedOut": false,
+      "durationMs": 1508,
+      "eventCounts": {},
+      "tools": [],
+      "nativeCrashDetected": false,
+      "configurationError": false,
+      "providerError": false,
+      "inferenceError": false,
+      "registeredModels": []
+    },
+    {
+      "exitCode": 3221225477,
+      "signal": null,
+      "spawnFailed": false,
+      "timedOut": false,
+      "durationMs": 4502,
+      "eventCounts": {},
+      "tools": [],
+      "nativeCrashDetected": true,
+      "configurationError": false,
+      "providerError": false,
+      "inferenceError": false,
+      "binary": "windows-x64-baseline"
+    },
+    {
+      "exitCode": 3221225477,
+      "signal": null,
+      "spawnFailed": false,
+      "timedOut": false,
+      "durationMs": 5045,
+      "eventCounts": {},
+      "tools": [],
+      "nativeCrashDetected": true,
+      "configurationError": false,
+      "providerError": false,
+      "inferenceError": false,
+      "binary": "windows-x64-baseline"
+    },
+    {
+      "executionEnvironment": "docker-linux-x64",
+      "exitCode": 0,
+      "signal": null,
+      "spawnFailed": false,
+      "timedOut": false,
+      "durationMs": 227524,
+      "eventCounts": {},
+      "tools": [],
+      "nativeCrashDetected": false,
+      "configurationError": false,
+      "providerError": false,
+      "inferenceError": false,
+      "registeredModels": [
+        "telnyx/MiniMaxAI/MiniMax-M3-MXFP8",
+        "telnyx/moonshotai/Kimi-K2.6",
+        "telnyx/zai-org/GLM-5.2"
+      ]
+    },
+    {
+      "executionEnvironment": "windows-x64-baseline",
+      "exitCode": 0,
+      "signal": null,
+      "spawnFailed": false,
+      "timedOut": false,
+      "durationMs": 190656,
+      "eventCounts": {},
+      "tools": [],
+      "nativeCrashDetected": false,
+      "configurationError": false,
+      "providerError": false,
+      "inferenceError": false,
+      "registeredModels": [
+        "telnyx/MiniMaxAI/MiniMax-M3-MXFP8",
+        "telnyx/moonshotai/Kimi-K2.6",
+        "telnyx/zai-org/GLM-5.2"
+      ],
+      "modelRegistrationVerified": true
+    }
+  ],
+  "codingTask": {
+    "executionEnvironment": "docker-linux-x64",
+    "sessionId": "ses_d7993e249ffeb39E8oteazFQ5s",
+    "tokenUsage": {
+      "input": 0,
+      "output": 0,
+      "reasoning": 0
+    },
+    "exitCode": 1,
+    "signal": null,
+    "spawnFailed": false,
+    "timedOut": false,
+    "durationMs": 194631,
+    "eventCounts": {
+      "error": 1
+    },
+    "tools": [],
+    "nativeCrashDetected": false,
+    "configurationError": false,
+    "providerError": false,
+    "inferenceError": true,
+    "inferenceHttpStatuses": [
+      403
+    ],
+    "completedAt": "2026-12-17T23:52:48.209Z",
+    "beforeSha256": "6c9c956d6d1fc1aa8cd53a16db05c30c6619a346d80805055f0e2220568e3eed",
+    "afterSha256": "6c9c956d6d1fc1aa8cd53a16db05c30c6619a346d80805055f0e2220568e3eed",
+    "successfulModelExecution": false,
+    "completedEdit": false
+  },
+  "codingTaskExecutions": [
+    {
+      "executionEnvironment": "windows-x64-baseline",
+      "sessionId": null,
+      "tokenUsage": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "exitCode": 3221225477,
+      "signal": null,
+      "spawnFailed": false,
+      "timedOut": false,
+      "durationMs": 4283,
+      "eventCounts": {},
+      "tools": [],
+      "nativeCrashDetected": true,
+      "configurationError": false,
+      "providerError": false,
+      "inferenceError": false,
+      "inferenceHttpStatuses": [],
+      "completedAt": "2026-12-17T23:47:52.357Z",
+      "beforeSha256": "6c9c956d6d1fc1aa8cd53a16db05c30c6619a346d80805055f0e2220568e3eed",
+      "afterSha256": "6c9c956d6d1fc1aa8cd53a16db05c30c6619a346d80805055f0e2220568e3eed",
+      "successfulModelExecution": false,
+      "completedEdit": false
+    },
+    {
+      "executionEnvironment": "docker-linux-x64",
+      "sessionId": "ses_d7993e249ffeb39E8oteazFQ5s",
+      "tokenUsage": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "exitCode": 1,
+      "signal": null,
+      "spawnFailed": false,
+      "timedOut": false,
+      "durationMs": 194631,
+      "eventCounts": {
+        "error": 1
+      },
+      "tools": [],
+      "nativeCrashDetected": false,
+      "configurationError": false,
+      "providerError": false,
+      "inferenceError": true,
+      "inferenceHttpStatuses": [
+        403
+      ],
+      "completedAt": "2026-12-17T23:52:48.209Z",
+      "beforeSha256": "6c9c956d6d1fc1aa8cd53a16db05c30c6619a346d80805055f0e2220568e3eed",
+      "afterSha256": "6c9c956d6d1fc1aa8cd53a16db05c30c6619a346d80805055f0e2220568e3eed",
+      "successfulModelExecution": false,
+      "completedEdit": false
+    }
+  ]
+}

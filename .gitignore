@@ -1,0 +1,8 @@
+.env
+node_modules/
+dist/
+.data/
+.telnyx/
+.devin/opencode-runtime/
+.devin/opencode-runtime-linux/
+.devin/opencode-data/
