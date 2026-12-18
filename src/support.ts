@@ -26,26 +26,34 @@ export class SupportError extends Error {
 }
 
 export const knowledgeBase = [
-  { id: 'kb-password', title: 'Reset your password', body: 'Use Forgot password on the sign-in page. Follow the reset email link, which expires after 30 minutes. Never share your password or reset link.', tags: ['login', 'password', 'account'] },
-  { id: 'kb-billing', title: 'Unexpected invoice charge', body: 'Check the billing history and invoice period in your account. Collect the invoice reference before contacting support. Do not provide full payment card details.', tags: ['billing', 'invoice', 'charge'] },
-  { id: 'kb-audio', title: 'Troubleshoot missing call audio', body: 'Check microphone permission and your selected audio device. Try another network and disable VPN temporarily if permitted by your organization.', tags: ['voice', 'audio', 'microphone', 'call'] },
-  { id: 'kb-outage', title: 'Service connection problems', body: 'Check the service status page and retry after a short delay. If the problem continues, provide the error code and time to support.', tags: ['connection', 'network', 'outage', 'error'] }
+  { id: 'kb-password', title: 'Reset your password', body: 'Use Forgot password on the sign-in page. Follow the reset email link, which expires after 30 minutes. Never share your password or reset link.', tags: ['login', 'password', 'signin', 'reset'] },
+  { id: 'kb-billing', title: 'Unexpected invoice charge', body: 'Check the billing history and invoice period in your account. Collect the invoice reference before contacting support. Do not provide full payment card details.', tags: ['billing', 'invoice', 'charge', 'charged', 'bill'] },
+  { id: 'kb-audio', title: 'Troubleshoot missing call audio', body: 'Check microphone permission and your selected audio device. Try another network and disable VPN temporarily if permitted by your organization.', tags: ['voice', 'audio', 'microphone', 'call', 'sound', 'hear'] },
+  { id: 'kb-outage', title: 'Service connection problems', body: 'Check the service status page and retry after a short delay. If the problem continues, provide the error code and time to support.', tags: ['connection', 'network', 'outage', 'error', 'connect', 'offline'] }
 ];
 
 export class SupportService {
   constructor(private readonly tickets: TicketRepository, private readonly cache?: KnowledgeCache) {}
   async search(raw: unknown): Promise<SearchResult> {
     const { query, limit } = searchInput.parse(raw);
-    try {
-      const cached = await this.cache?.get(query, limit);
-      if (cached) return cached;
-    } catch {}
-    const words = [...new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? [])];
+    const cache = this.cache;
+    if (cache) {
+      try {
+        const cached = await observe('cache', 'read', () => cache.get(query, limit), value => value ? 'hit' : 'miss');
+        if (cached) return cached;
+      } catch { /* observe records the failure. Continue with bundled articles. */ }
+    }
+    // Require a topic match before ranking. Generic words in article bodies are too noisy.
+    const words = new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? []);
     const result = { articles: knowledgeBase.map(article => {
-      const tokens = new Set(`${article.title} ${article.body} ${article.tags.join(' ')}`.toLowerCase().match(/[a-z0-9]+/g));
-      return { ...article, score: words.filter(word => tokens.has(word)).length };
+      const title = new Set(article.title.toLowerCase().match(/[a-z0-9]+/g));
+      const matches = article.tags.filter(tag => words.has(tag));
+      return { ...article, score: matches.reduce((sum, tag) => sum + (title.has(tag) ? 2 : 1), 0) };
     }).filter(article => article.score > 0).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id)).slice(0, limit) };
-    try { await this.cache?.put(query, limit, result); } catch {}
+    if (cache) {
+      try { await observe('cache', 'write', () => cache.put(query, limit, result)); }
+      catch { /* A cache write failure should not discard a valid answer. */ }
+    }
     return result;
   }
   async create(raw: unknown, context: TrustedCustomerContext) {
@@ -63,7 +71,7 @@ export class SupportService {
     return { ticket: this.publicTicket(ticket) };
   }
   private publicTicket(ticket: Ticket) {
-    const { idempotencyKey: _key, ...publicTicket } = ticket;
-    return publicTicket;
+    const { id, subject, status, priority, createdAt } = ticket;
+    return { id, subject, status, priority, createdAt };
   }
 }

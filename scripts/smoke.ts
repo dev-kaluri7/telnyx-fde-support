@@ -48,8 +48,8 @@ try {
   const input = { idempotencyKey: 'smoke-audio-1', subject: 'Missing audio', description: 'Demo caller cannot hear call audio.' };
   const created = await client.callTool({ name: 'create_support_ticket', arguments: input });
   assert.ok(!created.isError);
-  const ticket = (created.structuredContent as { ticket: { id: string; customerId: string } }).ticket;
-  assert.equal(ticket.customerId, 'smoke-demo');
+  const ticket = (created.structuredContent as { ticket: { id: string } }).ticket;
+  assert.ok(!('customerId' in ticket) && !('idempotencyKey' in ticket));
   const retry = await client.callTool({ name: 'create_support_ticket', arguments: input });
   assert.equal((retry.structuredContent as { duplicate: boolean }).duplicate, true);
   assert.ok(!(await client.callTool({ name: 'get_ticket_status', arguments: { ticketId: ticket.id } })).isError);

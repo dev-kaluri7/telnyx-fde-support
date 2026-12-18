@@ -1,16 +1,16 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash, randomUUID } from 'node:crypto';
 
-export type Component = 'webhook' | 'mcp' | 'service' | 'actor' | 'actor_repository' | 'file_repository' | 'http';
-export type Operation = 'request' | 'authenticate' | 'search_knowledge_base' | 'create_support_ticket' | 'get_ticket_status' | 'create' | 'find' | 'transaction' | 'startup';
-export type Outcome = 'success' | 'duplicate' | 'UNAUTHORIZED' | 'VALIDATION_ERROR' | 'NOT_FOUND' | 'IDEMPOTENCY_CONFLICT' | 'REPLAY' | 'CONFIGURATION_ERROR' | 'INTERNAL_ERROR';
+export type Component = 'cache' | 'webhook' | 'mcp' | 'service' | 'actor' | 'actor_repository' | 'file_repository' | 'http';
+export type Operation = 'request' | 'authenticate' | 'search_knowledge_base' | 'create_support_ticket' | 'get_ticket_status' | 'create' | 'find' | 'transaction' | 'read' | 'write' | 'startup';
+export type Outcome = 'hit' | 'miss' | 'success' | 'duplicate' | 'UNAUTHORIZED' | 'VALIDATION_ERROR' | 'NOT_FOUND' | 'IDEMPOTENCY_CONFLICT' | 'REPLAY' | 'CONFIGURATION_ERROR' | 'INTERNAL_ERROR';
 export type ErrorCategory = 'authentication' | 'validation' | 'domain' | 'replay' | 'configuration' | 'storage' | 'internal';
 export type TraceContext = { correlationId: string };
 export type LogRecord = TraceContext & { timestamp: string; component: Component; operation: Operation; outcome: Outcome; durationMs: number; errorCategory?: ErrorCategory; event: 'operation.completed'; requestId: string; tool: Operation };
 export type Logger = (record: LogRecord) => void;
-const outcomes = new Set<Outcome>(['success', 'duplicate', 'UNAUTHORIZED', 'VALIDATION_ERROR', 'NOT_FOUND', 'IDEMPOTENCY_CONFLICT', 'REPLAY', 'CONFIGURATION_ERROR', 'INTERNAL_ERROR']);
-const components = new Set<Component>(['webhook', 'mcp', 'service', 'actor', 'actor_repository', 'file_repository', 'http']);
-const operations = new Set<Operation>(['request', 'authenticate', 'search_knowledge_base', 'create_support_ticket', 'get_ticket_status', 'create', 'find', 'transaction', 'startup']);
+const outcomes = new Set<Outcome>(['success', 'miss', 'hit', 'duplicate', 'UNAUTHORIZED', 'VALIDATION_ERROR', 'NOT_FOUND', 'IDEMPOTENCY_CONFLICT', 'REPLAY', 'CONFIGURATION_ERROR', 'INTERNAL_ERROR']);
+const components = new Set<Component>(['webhook', 'cache', 'mcp', 'service', 'actor', 'actor_repository', 'file_repository', 'http']);
+const operations = new Set<Operation>(['request', 'write', 'read', 'authenticate', 'search_knowledge_base', 'create_support_ticket', 'get_ticket_status', 'create', 'find', 'transaction', 'startup']);
 const categories = new Set<ErrorCategory>(['authentication', 'validation', 'domain', 'replay', 'configuration', 'storage', 'internal']);
 const traces = new AsyncLocalStorage<TraceContext & { telemetry: Telemetry }>();
 export const jsonLogger: Logger = record => { process.stderr.write(`${JSON.stringify(record)}\n`); };
@@ -31,7 +31,7 @@ function category(outcome: Outcome, component: Component): ErrorCategory | undef
   if (outcome === 'NOT_FOUND' || outcome === 'IDEMPOTENCY_CONFLICT') return 'domain';
   if (outcome === 'REPLAY') return 'replay';
   if (outcome === 'CONFIGURATION_ERROR') return 'configuration';
-  if (outcome === 'INTERNAL_ERROR') return ['actor', 'actor_repository', 'file_repository'].includes(component) ? 'storage' : 'internal';
+  if (outcome === 'INTERNAL_ERROR') return ['actor', 'actor_repository', 'file_repository', 'cache'].includes(component) ? 'storage' : 'internal';
 }
 export function responseOutcome(response: Response): Outcome {
   if (response.status < 400) return 'success';

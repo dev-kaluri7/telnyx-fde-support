@@ -19,9 +19,11 @@ try {
     requestInit: { headers: { Authorization: `Bearer ${token}`, 'x-correlation-id': id }, redirect: 'error', signal: AbortSignal.timeout(30_000) }
   }));
   const tools = await client.listTools();
-  if (tools.tools.length !== 3) throw new Error('Tool discovery failed.');
+  const names = tools.tools.map(tool => tool.name).sort();
+  const expected = ['create_support_ticket', 'get_ticket_status', 'search_knowledge_base'];
+  if (names.length !== expected.length || names.some((name, index) => name !== expected[index])) throw new Error('Tool discovery failed.');
   const result = await client.callTool({ name: 'search_knowledge_base', arguments: { query: 'audio', limit: 1 } });
-  if (result.isError || !(result.structuredContent as { articles?: unknown[] })?.articles?.length) throw new Error('Search probe failed.');
+  if (result.isError || (result.structuredContent as { articles?: { id: string }[] })?.articles?.[0]?.id !== 'kb-audio') throw new Error('Search probe failed.');
   console.log(JSON.stringify({ probe: 'local-assistant', correlationId: id, outcome: 'success' }));
 } catch {
   console.error(JSON.stringify({ probe: 'local-assistant', correlationId: id, outcome: 'FAILED' }));

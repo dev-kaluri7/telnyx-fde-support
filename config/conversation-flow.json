@@ -18,35 +18,42 @@
       "type": "prompt",
       "id": "n_faq",
       "name": "Answer FAQ",
-      "instructions": "Call the search_knowledge_base tool with the caller's question. Answer only from the returned articles; if no article is relevant, say so and offer to create a support ticket or speak with a human.",
+      "instructions": "Call the search_knowledge_base tool with the caller's question. Answer only from the returned articles; if no article is relevant, say so and offer to create a support ticket. Ask whether the answer helped.",
       "instructions_mode": "append"
     },
     {
       "type": "prompt",
       "id": "n_ticket_intake",
       "name": "Ticket intake",
-      "instructions": "Collect a short subject and a description of the issue. Summarize the proposed ticket and obtain explicit confirmation before submitting. Choose a stable idempotencyKey for this single confirmed submission.",
+      "instructions": "Collect a short subject and a description of the issue. Summarize the proposed ticket and obtain explicit confirmation before submitting. Choose a stable idempotencyKey for this single confirmed submission. If the caller declines, do not submit. Ask whether anything else is needed.",
       "instructions_mode": "append"
     },
     {
       "type": "prompt",
       "id": "n_create_ticket",
       "name": "Create ticket",
-      "instructions": "Call create_support_ticket exactly once for the confirmed submission, reusing the same idempotencyKey if a retry of the same operation is needed. Read the returned ticket ID to the caller. If the tool returns an error, say the ticket could not be created and offer a transfer; never claim success without a successful tool result.",
+      "instructions": "Call create_support_ticket once for this confirmed submission. On success, read back the ticket ID and ask whether anything else is needed. If the result is uncertain, explain that submission is unconfirmed. Retry only on request with the original idempotencyKey. Never create a second submission to resolve an unknown result.",
       "instructions_mode": "append"
     },
     {
       "type": "prompt",
       "id": "n_lookup",
       "name": "Ticket lookup",
-      "instructions": "Collect the ticket UUID and call get_ticket_status. Report the returned status verbatim. If the tool returns NOT_FOUND, say no ticket was found and offer to create one; never guess a status.",
+      "instructions": "Collect the ticket UUID and call get_ticket_status. Report the returned status verbatim. If the tool returns NOT_FOUND, say no ticket was found and offer to create one; never guess a status. After reporting status, ask if the caller needs anything else.",
       "instructions_mode": "append"
     },
     {
       "type": "prompt",
       "id": "n_escalate",
       "name": "Human escalation",
-      "instructions": "Confirm the caller wants to be transferred, summarize the issue for handoff, then invoke the built-in Transfer tool to an approved destination. If transfer is unavailable, apologize and offer to create a ticket instead.",
+      "instructions": "Explain that live transfer is unavailable in this demo. Offer to collect a new support ticket if one has not already been submitted. Never claim a transfer happened.",
+      "instructions_mode": "append"
+    },
+    {
+      "type": "prompt",
+      "id": "n_close",
+      "name": "Close conversation",
+      "instructions": "Thank the caller briefly and say goodbye. Do not invoke any tools.",
       "instructions_mode": "append"
     }
   ],
@@ -110,6 +117,90 @@
       "start_node_id": "n_lookup",
       "target": { "type": "node", "node_id": "n_escalate" },
       "condition": { "type": "llm", "prompt": "The caller asks to speak with a human agent." }
+    },
+    {
+      "id": "e_lookup_to_ticket_intake",
+      "start_node_id": "n_lookup",
+      "target": { "type": "node", "node_id": "n_ticket_intake" },
+      "condition": { "type": "llm", "prompt": "No ticket was found and the caller explicitly requests a new ticket." }
+    },
+    {
+      "id": "e_escalate_to_ticket_intake",
+      "start_node_id": "n_escalate",
+      "target": { "type": "node", "node_id": "n_ticket_intake" },
+      "condition": { "type": "llm", "prompt": "The caller accepts a new ticket instead of a transfer and no submission is pending." }
+    },
+    {
+      "id": "e_create_ticket_to_escalate",
+      "start_node_id": "n_create_ticket",
+      "target": { "type": "node", "node_id": "n_escalate" },
+      "condition": { "type": "llm", "prompt": "The caller asks for a human after the creation attempt." }
+    },
+    {
+      "id": "e_faq_to_intake",
+      "start_node_id": "n_faq",
+      "target": { "type": "node", "node_id": "n_intake" },
+      "condition": { "type": "llm", "prompt": "The caller wants help with a different issue and any pending submission has been completed or cancelled." }
+    },
+    {
+      "id": "e_lookup_to_intake",
+      "start_node_id": "n_lookup",
+      "target": { "type": "node", "node_id": "n_intake" },
+      "condition": { "type": "llm", "prompt": "The caller wants help with a different issue and any pending submission has been completed or cancelled." }
+    },
+    {
+      "id": "e_escalate_to_intake",
+      "start_node_id": "n_escalate",
+      "target": { "type": "node", "node_id": "n_intake" },
+      "condition": { "type": "llm", "prompt": "The caller wants help with a different issue and any pending submission has been completed or cancelled." }
+    },
+    {
+      "id": "e_create_ticket_to_intake",
+      "start_node_id": "n_create_ticket",
+      "target": { "type": "node", "node_id": "n_intake" },
+      "condition": { "type": "llm", "prompt": "The caller wants help with a different issue and any pending submission has been completed or cancelled." }
+    },
+    {
+      "id": "e_ticket_intake_to_intake",
+      "start_node_id": "n_ticket_intake",
+      "target": { "type": "node", "node_id": "n_intake" },
+      "condition": { "type": "llm", "prompt": "The caller wants help with a different issue and any pending submission has been completed or cancelled." }
+    },
+    {
+      "id": "e_intake_to_close",
+      "start_node_id": "n_intake",
+      "target": { "type": "node", "node_id": "n_close" },
+      "condition": { "type": "llm", "prompt": "The caller explicitly wants to end the conversation. Do not submit any pending draft." }
+    },
+    {
+      "id": "e_faq_to_close",
+      "start_node_id": "n_faq",
+      "target": { "type": "node", "node_id": "n_close" },
+      "condition": { "type": "llm", "prompt": "The caller explicitly wants to end the conversation. Do not submit any pending draft." }
+    },
+    {
+      "id": "e_lookup_to_close",
+      "start_node_id": "n_lookup",
+      "target": { "type": "node", "node_id": "n_close" },
+      "condition": { "type": "llm", "prompt": "The caller explicitly wants to end the conversation. Do not submit any pending draft." }
+    },
+    {
+      "id": "e_escalate_to_close",
+      "start_node_id": "n_escalate",
+      "target": { "type": "node", "node_id": "n_close" },
+      "condition": { "type": "llm", "prompt": "The caller explicitly wants to end the conversation. Do not submit any pending draft." }
+    },
+    {
+      "id": "e_create_ticket_to_close",
+      "start_node_id": "n_create_ticket",
+      "target": { "type": "node", "node_id": "n_close" },
+      "condition": { "type": "llm", "prompt": "The caller explicitly wants to end the conversation. Do not submit any pending draft." }
+    },
+    {
+      "id": "e_ticket_intake_to_close",
+      "start_node_id": "n_ticket_intake",
+      "target": { "type": "node", "node_id": "n_close" },
+      "condition": { "type": "llm", "prompt": "The caller explicitly wants to end the conversation. Do not submit any pending draft." }
     }
   ]
 }

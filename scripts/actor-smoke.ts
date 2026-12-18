@@ -90,7 +90,7 @@ async function failure(index: number, enabled: boolean) {
 }
 function created(result: Awaited<ReturnType<Client['callTool']>>) {
   assert.ok(!result.isError);
-  const record = result.structuredContent as { ticket: { id: string; customerId: string }; duplicate: boolean };
+  const record = result.structuredContent as { ticket: { id: string }; duplicate: boolean };
   assert.ok(record.ticket.id);
   return record;
 }
@@ -146,11 +146,11 @@ try {
   stage = 'independent-idempotency-and-isolation';
   const input = { idempotencyKey: randomUUID(), subject: 'Runtime persistence test', description: 'Synthetic local runtime test ticket.' };
   const runs = await Promise.all([a, b].map(client => Promise.all(Array.from({ length: 12 }, () => client.callTool({ name: 'create_support_ticket', arguments: input })))));
-  const records = runs.map((results, index) => {
+  const records = runs.map(results => {
     const values = results.map(created);
     assert.equal(new Set(values.map(value => value.ticket.id)).size, 1);
     assert.equal(values.filter(value => !value.duplicate).length, 1);
-    assert.ok(values.every(value => value.ticket.customerId === customers[index]));
+    assert.ok(values.every(value => !('customerId' in value.ticket) && !('idempotencyKey' in value.ticket)));
     return values[0]!;
   });
   assert.notEqual(records[0]!.ticket.id, records[1]!.ticket.id);

@@ -44,12 +44,14 @@ test('MCP lists exactly three tools and searches relevant demo articles', async 
 test('create and status use trusted context and persist across repository restarts', async t => {
   const { client, path, logs, token } = await fixture(t);
   const created = await client.callTool({ name: 'create_support_ticket', arguments: input });
-  const data = created.structuredContent as { ticket: { id: string; status: string; customerId: string }; duplicate: boolean };
+  const data = created.structuredContent as { ticket: { id: string; status: string }; duplicate: boolean };
   assert.equal(data.duplicate, false);
   assert.equal(data.ticket.status, 'open');
-  assert.equal(data.ticket.customerId, context.customerId);
+  assert.deepEqual(Object.keys(data.ticket).sort(), ['createdAt', 'id', 'priority', 'status', 'subject']);
+  assert.deepEqual(JSON.parse((created.content[0] as { text: string }).text), data);
   const status = await client.callTool({ name: 'get_ticket_status', arguments: { ticketId: data.ticket.id } });
   assert.deepEqual(status.structuredContent, { ticket: data.ticket });
+  assert.deepEqual(JSON.parse((status.content[0] as { text: string }).text), status.structuredContent);
   const restarted = new SupportService(new FileTicketRepository(path));
   assert.deepEqual(await restarted.status({ ticketId: data.ticket.id }, context), { ticket: data.ticket });
   assert.equal((await restarted.create(input, context)).duplicate, true);
@@ -164,8 +166,12 @@ test('verified contexts remain isolated across concurrent customers', async t =>
       fetch: (url, init) => handler.fetch(new Request(url, init))
     }))));
     const results = await Promise.all(clients.map(client => client.callTool({ name: 'create_support_ticket', arguments: input })));
-    const tickets = results.map(result => (result.structuredContent as { ticket: { id: string; customerId: string } }).ticket);
-    assert.deepEqual(tickets.map(ticket => ticket.customerId), ['alice', 'bob']);
+    const tickets = results.map(result => (result.structuredContent as { ticket: { id: string } }).ticket);
+    for (const [index, ticket] of tickets.entries()) {
+      assert.ok(!('customerId' in ticket));
+      const owned = await service.status({ ticketId: ticket.id }, { customerId: index === 0 ? 'alice' : 'bob' });
+      assert.equal(owned.ticket.id, ticket.id);
+    }
     assert.notEqual(tickets[0]!.id, tickets[1]!.id);
     for (let index = 0; index < clients.length; index++) {
       const result = await clients[index]!.callTool({ name: 'get_ticket_status', arguments: { ticketId: tickets[1 - index]!.id } });
@@ -185,4 +191,39 @@ test('service token configuration and context resolution fail closed', async () 
     assert.equal(response.status, 401);
     assert.ok(!(await response.text()).includes('private'));
   } finally { await handler.close(); }
+});
+
+test('FAQ suppresses generic matches and ranks supported topics', async t => {
+  const { service } = await fixture(t);
+  for (const query of ['Can I change my address on the account?', 'How do I update my name?', 'the account']) {
+    assert.deepEqual((await service.search({ query })).articles, []);
+  }
+  for (const [query, expected] of [
+    ['I cannot hear sound on my call', 'kb-audio'], ['Please reset my password', 'kb-password'],
+    ['Unexpected invoice charge', 'kb-billing'], ['Network outage', 'kb-outage']
+  ]) assert.equal((await service.search({ query })).articles[0]?.id, expected);
+});
+
+test('assistant template uses webhook context and has reachable fallback routes', async () => {
+  const assistant = JSON.parse(await readFile('config/assistant.json', 'utf8'));
+  const flow: { start_node_id: string; nodes: { id: string; type: string }[];
+    edges: { id: string; start_node_id: string; target: { node_id: string }; condition: { type: string } }[] } =
+    JSON.parse(await readFile('config/conversation-flow.json', 'utf8'));
+  assert.ok(!assistant.greeting);
+  for (const variable of ['customer_name', 'test_customer_context_available'])
+    assert.ok(assistant.instructions.includes('{{' + variable + '}}'));
+  const ids = new Set(flow.nodes.map(node => node.id));
+  assert.equal(ids.size, flow.nodes.length);
+  assert.equal(new Set(flow.edges.map(edge => edge.id)).size, flow.edges.length);
+  for (const edge of flow.edges) assert.ok(ids.has(edge.start_node_id) && ids.has(edge.target.node_id));
+  const from = (id: string) => flow.edges.filter(edge => edge.start_node_id === id);
+  const reachable = new Set([flow.start_node_id]);
+  for (const id of reachable) for (const edge of from(id)) reachable.add(edge.target.node_id);
+  assert.deepEqual(reachable, ids);
+  for (const node of flow.nodes.filter(n => n.type === 'speak'))
+    assert.deepEqual(from(node.id).map(edge => edge.condition.type), ['default']);
+  for (const id of ['n_lookup', 'n_escalate'])
+    assert.ok(from(id).some(edge => edge.target.node_id === 'n_ticket_intake'));
+  for (const id of ['n_create_ticket', 'n_ticket_intake', 'n_faq', 'n_lookup', 'n_escalate'])
+    for (const dest of ['n_close', 'n_intake']) assert.ok(from(id).some(edge => edge.target.node_id === dest));
 });

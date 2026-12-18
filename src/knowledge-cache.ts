@@ -16,7 +16,7 @@ export class KvKnowledgeCache implements KnowledgeCache {
   }
   private key(query: string, limit: number) {
     const words = [...new Set(query.toLowerCase().match(/[a-z0-9]+/g) ?? [])].sort();
-    return `knowledge/v1/${createHash('sha256').update(JSON.stringify([words, limit])).digest('hex')}`;
+    return `knowledge/v2/${createHash('sha256').update(JSON.stringify([words, limit])).digest('hex')}`;
   }
   async get(query: string, limit: number): Promise<SearchResult | null> {
     const raw = await this.namespace.get(this.key(query, limit));

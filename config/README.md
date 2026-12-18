@@ -10,3 +10,7 @@ Files:
 - `dynamic-variables.md`: webhook configuration notes for `dynamic_variables_webhook_url`, signature verification, and response contract.
 
 Deployment prerequisites (all blocked today): AI Assistants enabled on the account, a publicly reachable HTTPS MCP endpoint and webhook endpoint, an Integration Secrets entry for the MCP bearer credential, and a real per-caller customer identity design replacing the `local-demo` mapping. Do not apply these configs or provision resources without approval.
+
+For the review template, merge the graph into the assistant's `conversation_flow` field before validation. Only the first speak node delivers the opening greeting. The optional synthetic name in the assistant instructions is for personalization only. Use a neutral response if the name or availability flag is missing. The closing prompt says goodbye without hanging up automatically. Human transfer is unavailable in this demo. No transfer destination is configured.
+
+The local graph test checks references, reachability and selected fallback paths. It cannot validate live model routing or provider acceptance. The Edge and webhook handlers both reject non-loopback hosts. Enabling the account alone will not make these endpoints reachable.
