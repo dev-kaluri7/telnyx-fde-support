@@ -2,7 +2,7 @@
 
 This project gives a voice assistant three support tools. The backend runs locally. The [assistant and conversation workflow](../config/README.md) are configuration templates. No live call or transfer was tested.
 
-[One-page PDF](Telnyx-Project-Review.pdf) · [Local setup](setup.md) · [OpenCode instructions](inference.md)
+[Architecture and code walkthrough](../README.md#follow-one-request-through-the-code) · [File index](../README.md#repository-map) · [One-page PDF](Telnyx-Project-Review.pdf) · [Local setup](setup.md) · [OpenCode instructions](inference.md)
 
 ## What happens when someone asks for help?
 
@@ -20,7 +20,7 @@ The [support service](../src/support.ts) uses a [local file](../src/file-tickets
 
 ## Why cloud integration stopped
 
-On December 18, 2026, the Edge CLI reported an invalid key. I compared direct API responses with the same credential to separate a sign-in problem from a feature restriction. A replacement key also received HTTP 403 for Edge.
+The Edge CLI initially reported an invalid key. The December 18, 2026 recheck confirmed the account restriction. I compared direct API responses with the same credential to separate a sign-in problem from a feature restriction. A replacement key also received HTTP 403 for Edge.
 
 | Direct check | Result | Conclusion |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ On December 18, 2026, the Edge CLI reported an invalid key. I compared direct AP
 | Edge Compute, AI Assistants and MCP servers | 403 | The account could not deploy the function or connect its tools to a hosted assistant. |
 | Inference chat completion | 403 | The API reported “This feature is not permitted at this account level.” Listing models did not establish permission to use them. |
 
-OpenCode crashed on Windows. Running it in Docker reached Inference, where the request failed with the same 403 as the direct chat check. The required OpenCode coding task remains incomplete. The [diagnostic record](../.devin/opencode-evidence.json) includes the checks and request IDs.
+OpenCode crashed on Windows. Running it in Docker reached Inference, where the request failed with the same 403 as the direct chat check. The OpenCode coding task is **blocked by HTTP 403**. I escalated the account restriction to Telnyx Support by email. The [diagnostic record](../.devin/opencode-evidence.json) includes the checks and request IDs.
 
 ## Why the ticket writes need a transaction
 
@@ -42,6 +42,8 @@ A ticket and its retry record must be saved together. Otherwise, a client retryi
 The first version left a ticket without a retry record even after restart. [SupportSession.createTicket](../src/support-session.ts) now runs the retry lookup and both writes in one transaction. After the failure, the retry created exactly one new ticket. This test covers the injected serialization error on runtime image `sha-d9144b8` with SDK `0.16.2`. It does not establish recovery from power loss or a cloud outage.
 
 ## Reproduce the checks
+
+For an interactive review, [open the two PowerShell terminals](../README.md#run-the-demo-on-windows) and [create a ticket](setup.md#terminal-2-ticket-demo). For a self-contained check, use the commands below.
 
 From the repository root with Node.js 22+ and npm, run the following. No Telnyx key is needed.
 

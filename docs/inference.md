@@ -1,6 +1,6 @@
 # OpenCode and Telnyx Inference
 
-The challenge requires a real coding task through Telnyx Inference. The December 18 check returned HTTP 200 for model discovery and HTTP 403 for chat completion. OpenCode made no edit. See the [API comparison](README.md#why-cloud-integration-stopped) and [recorded results](../.devin/opencode-evidence.json).
+The challenge requires a real coding task through Telnyx Inference. The December 18 check returned HTTP 200 for model discovery and HTTP 403 for chat completion. The coding task is **blocked**. I escalated the account restriction to Telnyx Support by email. OpenCode made no edit. See the [API comparison](README.md#why-cloud-integration-stopped) and [recorded results](../.devin/opencode-evidence.json).
 
 After Telnyx enables chat completions, use the Docker instructions below from the repository root. The task can edit a test file. Review the diff and rerun the tests before accepting any edit.
 
