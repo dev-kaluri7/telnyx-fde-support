@@ -87,6 +87,8 @@ Read `GET http://127.0.0.1:3000/metrics`. It requires no bearer token because it
 
 The JSON contains `startedAt`, `scope: "process-local"`, and `series`. Each series has component, operation, outcome, optional error category, count, cumulative duration sum/max in milliseconds, and last timestamp. Mean latency is `durationMsSum / count`. Compare snapshots over time for rates; reset baselines when `startedAt` changes. Metrics are bounded in cardinality, retained only in memory, and reset on process restart.
 
+The default `npm start` server searches the bundled articles directly. Its metrics omit cache series. Cache activity appears only when a cache adapter handles a request, as in the simulated tests or an Edge function with a configured `KNOWLEDGE_CACHE` binding.
+
 | Signal | Select series |
 | --- | --- |
 | Knowledge cache | component=cache, operation=read or write. Reads distinguish hit and miss. Failures appear as INTERNAL_ERROR. |
@@ -108,7 +110,8 @@ This is a **local-backend detection target**, not a guarantee for live Telnyx vo
 2. Schedule `npm run probe` every 10 seconds with at most one active probe. The probe connects to the **running server**, checks `/health`, authenticates MCP, discovers exactly three tools, and runs a read-only FAQ search. It has a 45-second deadline and exits nonzero on failure. Alert immediately on a failed probe or missing heartbeat; do not rebuild inside this interval. This targets detection within about 55 seconds from the next eligible check, assuming the scheduler is healthy. A 60-second schedule alone can take up to 105 seconds including the deadline; it is not sufficient for the one-minute target.
 3. Inspect `/metrics` deltas: any new authentication, webhook configuration, storage, or MCP internal failure requires investigation. Zero traffic is not evidence of health; the active probe supplies a known signal. Use last timestamps and latency deltas to identify stalled requests. A liveness 200 alone is not tool readiness.
 4. The probe defaults to `http://127.0.0.1:3000/mcp`. `SUPPORT_PROBE_URL` can select another loopback-only HTTP MCP endpoint for tests; public URLs and redirects are refused.
-5. The probe is read-only: it does not prove ticket writes, Actor durability, or webhook signing are healthy. Run the signed-webhook tests and Docker transaction suite for those paths. Until cloud access and real conversation tests are available, report live Voice AI status as **unverified/account-blocked**, not healthy.
+5. On failure, check the probe's `stage` field. If the reason is `UNAUTHORIZED`, the MCP endpoint returned HTTP 401. Check that the server and probe use the same `MCP_SERVICE_TOKEN` without printing the token. A `configuration` failure can mean a missing token or an invalid local URL. A `health` failure means the health check did not complete successfully.
+6. The probe is read-only: it does not prove ticket writes, Actor durability, or webhook signing are healthy. Run the signed-webhook tests and Docker transaction suite for those paths. Until cloud access and real conversation tests are available, report live Voice AI status as **unverified/account-blocked**, not healthy.
 
 ## Investigate a failed ticket creation
 

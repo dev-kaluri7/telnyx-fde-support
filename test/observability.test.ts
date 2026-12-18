@@ -159,6 +159,18 @@ test('HTTP metrics: local-only, GET-only, non-sensitive and process-local; healt
     });
     assert.ok(probe.stdout.includes('"outcome":"success"'));
     assert.ok(!probe.stdout.includes(token) && !probe.stderr.includes(token));
+    const wrongToken = randomBytes(32).toString('hex');
+    await assert.rejects(promisify(execFile)(process.execPath, ['dist/scripts/probe.js'], {
+      env: { ...process.env, MCP_SERVICE_TOKEN: wrongToken, SUPPORT_PROBE_URL: endpoint + '/mcp' }, timeout: 45_000
+    }), (error: Error & { code: number; stdout: string; stderr: string }) => {
+      assert.equal(error.code, 1);
+      const report = JSON.parse(error.stderr);
+      assert.equal(report.outcome, 'FAILED');
+      assert.equal(report.stage, 'mcp_connect');
+      assert.equal(report.reason, 'UNAUTHORIZED');
+      for (const secret of [token, wrongToken]) assert.ok(!(error.stdout + error.stderr).includes(secret));
+      return true;
+    });
     assert.equal((await edge.fetch(new Request('https://public.example/metrics'), {} as Parameters<typeof edge.fetch>[1])).status, 403);
     assert.ok(!JSON.stringify(snapshot).includes(token));
   } finally {
